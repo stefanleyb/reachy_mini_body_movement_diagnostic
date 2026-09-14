@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Convenience launcher: finds a Python that actually has the diagnostic's
+# dependencies (numpy, scipy, requests, websockets, reachy_mini) and runs it.
+#
+#   ./run --dry-run --canary A_GOTO:pos             # rehearse, no daemon/robot
+#   ./run --preflight --host 127.0.0.1              # read-only, nothing moves
+#   ./run --canary A_GOTO:pos --host 127.0.0.1      # ONE staged movement
+#   ./run --matrix --host 127.0.0.1                 # full matrix (after canaries)
+#
+# Override the interpreter explicitly with:  MVDIAG_PYTHON=/path/to/python ./run ...
+set -e
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export REACHY_BODY_MOVEMENT_RESULTS_DIR="${REACHY_BODY_MOVEMENT_RESULTS_DIR:-${HERE}/../../runs/body_movement/results}"
+
+# Every module imported anywhere on the --preflight / real-run path.
+PROBE='import numpy, scipy, requests, websockets, reachy_mini'
+
+CANDIDATES=(
+  "$MVDIAG_PYTHON"
+  "$HERE/../../.venv/bin/python"       # umbrella workspace venv
+  "$HERE/.venv/bin/python"             # local venv beside this folder
+  "/venvs/apps_venv/bin/python"        # Reachy Mini: apps venv
+  "/venvs/mini_daemon/bin/python"      # Reachy Mini: daemon venv
+  "$(command -v python3 || true)"
+)
+
+tried=()
+for py in "${CANDIDATES[@]}"; do
+  [ -n "$py" ] && [ -x "$py" ] || continue
+  tried+=("$py")
+  if "$py" -c "$PROBE" >/dev/null 2>&1; then
+    exec "$py" "$HERE/movement_diagnostic.py" "$@"
+  fi
+done
+
+{
+  echo "No Python with the diagnostic's dependencies was found."
+  echo "Needed: numpy, scipy, requests, websockets, reachy_mini"
+  echo
+  echo "Interpreters tried (none had all of them):"
+  printf '  %s\n' "${tried[@]:-<none executable>}"
+  echo
+  echo "On the Reachy Mini, find the right venv:"
+  echo "  for p in /venvs/*/bin/python; do \"\$p\" -c 'import numpy, scipy, requests, websockets, reachy_mini; print(\"OK\")' 2>/dev/null && echo \"\$p OK\"; done"
+  echo "then either:  MVDIAG_PYTHON=/venvs/<that>/bin/python ./run $*"
+  echo "         or:  /venvs/<that>/bin/python movement_diagnostic.py $*"
+} >&2
+exit 1
