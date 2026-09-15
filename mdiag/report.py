@@ -1,6 +1,6 @@
 """Output writers: manifest / events / per-trial JSON, plus Markdown + CSV.
 
-The face/body workstream requires that individual trials are preserved and that
+``../../../coordination/archive/face_following_full_history.md`` requires that individual trials are preserved and that
 per-cell **range and median** are reported, not just a pooled average. The
 Markdown summary therefore lists every occurrence in every family and adds the
 observed state of each interpretation gate — as an *observation only*. Choosing a

@@ -40,7 +40,8 @@ import threading
 import time
 from typing import Any, Optional
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, THIS_DIR)
 
 from mdiag.capture import TargetChainCapture  # noqa: E402
 from mdiag.client import MovementClient  # noqa: E402
@@ -58,6 +59,28 @@ from mdiag.pid_write import (  # noqa: E402
     read_position_gains,
 )
 from mdiag.safety import safe_return_to_zero, sleep_prompt, wake_sequence  # noqa: E402
+
+def _default_results_dir(env_var: str, area: str) -> str:
+    """Where sessions are written when no ``--results-dir`` is given.
+
+    The umbrella workspace keeps generated evidence in ``runs/`` beside the tool
+    repositories rather than inside them. Prefer that when this checkout sits in
+    the workspace, so a direct ``python pid_experiment.py`` invocation lands in
+    the same place as the ``./run`` launcher; fall back to a tool-local
+    ``results/`` for a standalone checkout. An explicit environment variable
+    always wins. The former bare ``"results"`` default was resolved against the
+    *current* directory, so it wrote wherever the caller happened to stand.
+    """
+    override = os.environ.get(env_var)
+    if override:
+        return override
+    workspace_runs = os.path.normpath(
+        os.path.join(THIS_DIR, os.pardir, os.pardir, "runs", area)
+    )
+    if os.path.isdir(workspace_runs):
+        return os.path.join(workspace_runs, "results")
+    return os.path.join(THIS_DIR, "results")
+
 
 DEG = 180.0 / math.pi
 
@@ -840,7 +863,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                         "Moves nothing; use after an interrupted run.")
     p.add_argument(
         "--results-dir",
-        default=os.environ.get("REACHY_BODY_MOVEMENT_RESULTS_DIR", "results"),
+        default=_default_results_dir(
+            "REACHY_BODY_MOVEMENT_RESULTS_DIR", "body_movement"
+        ),
     )
     a = p.parse_args(argv)
 

@@ -1,7 +1,7 @@
 """Bounded trial matrix for the body-movement convergence diagnostic.
 
 Pure data: no daemon, no robot. Generates the full repeated matrix from
-the preserved face/body history *Body-movement convergence diagnostic — implementation
+``../../../coordination/archive/face_following_full_history.md`` *Body-movement convergence diagnostic — implementation
 plan*:
 
 * **central block** — ordinary central travel ``0 -> +-28/30/32 deg``, every
@@ -499,7 +499,7 @@ def build_command_response_matrix() -> list[Trial]:
 # --------------------------------------------------------------------------
 #
 # Question this answers: is the daemon->motor tracking gap (see
-# the preserved face/body history) roughly constant per commanded degree ("y = a*x + b"),
+# ../../../coordination/archive/face_following_full_history.md) roughly constant per commanded degree ("y = a*x + b"),
 # and does it depend on how fast the command moves (deg/s), independent of
 # whether the same total travel is issued as one big goto or many small ones?
 #

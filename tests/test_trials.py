@@ -224,9 +224,6 @@ class CommandResponseProfileTest(unittest.TestCase):
         self.assertTrue(all(t.duration_s is not None and t.duration_s > 0
                             for t in self.trials))
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class HysteresisProfileTest(unittest.TestCase):
     """The calibration-fit profile: both approach branches at every target."""
@@ -342,3 +339,7 @@ class BlindspotProfileTest(unittest.TestCase):
     def test_covers_beyond_the_fitted_band(self) -> None:
         far = [t for t in self.trials if abs(t.target_deg) > 80.0]
         self.assertGreater(len(far), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

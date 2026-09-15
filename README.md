@@ -147,7 +147,7 @@ three modes and exits without moving anything. `--only-blocks` implies
 ## Mandatory wake and physical confirmation
 
 The robot boots with its head folded inside the body and motors off. Before the
-tool may command anything it runs the mandatory sequence from `../AGENTS.md`:
+tool may command anything it runs the mandatory sequence from `../../AGENTS.md`:
 
 1. set motor mode `enabled` via the daemon, and **verify** `enabled`;
 2. request the standard daemon `wake_up` motion;

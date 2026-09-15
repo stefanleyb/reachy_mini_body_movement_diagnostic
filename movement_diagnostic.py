@@ -51,6 +51,26 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+def _default_results_dir(env_var: str, area: str) -> str:
+    """Where sessions are written when no ``--results-dir`` is given.
+
+    The umbrella workspace keeps generated evidence in ``runs/`` beside the tool
+    repositories rather than inside them. Prefer that when this checkout sits in
+    the workspace, so a direct ``python movement_diagnostic.py`` invocation
+    lands in the same place as the ``./run`` launcher; fall back to a
+    tool-local ``results/`` for a standalone checkout. An explicit environment
+    variable always wins.
+    """
+    override = os.environ.get(env_var)
+    if override:
+        return override
+    workspace_runs = os.path.normpath(
+        os.path.join(THIS_DIR, os.pardir, os.pardir, "runs", area)
+    )
+    if os.path.isdir(workspace_runs):
+        return os.path.join(workspace_runs, "results")
+    return os.path.join(THIS_DIR, "results")
+
 if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
@@ -100,8 +120,8 @@ class RunConfig:
     port: int = 8000
     dry_run: bool = False
     results_dir: str = field(
-        default_factory=lambda: os.environ.get(
-            "REACHY_BODY_MOVEMENT_RESULTS_DIR", os.path.join(THIS_DIR, "results")
+        default_factory=lambda: _default_results_dir(
+            "REACHY_BODY_MOVEMENT_RESULTS_DIR", "body_movement"
         )
     )
     only_blocks: Optional[list[str]] = None
@@ -1380,9 +1400,7 @@ def parse_args(argv: Optional[list[str]] = None) -> RunConfig:
                    help="connect, report status, exit — nothing moves")
     p.add_argument(
         "--results-dir",
-        default=os.environ.get(
-            "REACHY_BODY_MOVEMENT_RESULTS_DIR", os.path.join(THIS_DIR, "results")
-        ),
+        default=_default_results_dir("REACHY_BODY_MOVEMENT_RESULTS_DIR", "body_movement"),
     )
     p.add_argument("--canary", default=None, metavar="METHOD:DIR",
                    help="straighten the head at body 0, then run one measured "

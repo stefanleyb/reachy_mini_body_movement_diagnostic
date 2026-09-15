@@ -178,7 +178,7 @@ class AbortMonitor:
 
 
 # --------------------------------------------------------------------------
-# mandatory wake — per ../AGENTS.md, not automatable
+# mandatory wake — per ../../../AGENTS.md, not automatable
 # --------------------------------------------------------------------------
 
 def motor_mode(client: Any) -> str:
