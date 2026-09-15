@@ -9,8 +9,8 @@ behaves differently depending on how far it has to travel, this finds out by
 measuring rather than guessing.
 
 It commands a set of bounded body turns, records what was requested and what
-actually happened at 50 Hz, and reports the difference. Face detection is
-deliberately not involved, so nothing else can muddy the result.
+actually happened at 50 Hz, and reports the difference. Face detection plays no
+part, so nothing else can influence the result.
 
 It is a measuring instrument. It changes no settings on your robot.
 
