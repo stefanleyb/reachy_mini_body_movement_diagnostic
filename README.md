@@ -1,43 +1,119 @@
-# Body-movement convergence diagnostic
+# Reachy Mini Body-Movement Diagnostic
 
-A separate, single-purpose local tool for the Reachy Mini body-following
-workstream. It isolates body motion from face detection and compares the two
-motion paths the app actually uses, at identical endpoints, recording the full
-requested → daemon-retained → post-IK → measured target chain at 50 Hz.
+Measures whether your Reachy Mini's body actually goes where it is told.
 
-Current workstream brief:
-[`../../coordination/workstreams/face-and-body/BRIEF.md`](../../coordination/workstreams/face-and-body/BRIEF.md).
-The preserved implementation account is in
-[`../../coordination/archive/face_following_full_history.md`](../../coordination/archive/face_following_full_history.md)
-*Body-movement convergence diagnostic — implementation plan*. This is **not** body-following
-version 0.10: it never runs the handoff controller, has no face inputs, and
-changes no PID / calibration / limits / daemon code. It is not a Hugging Face
-Space and is not meant to be published.
+## Why you might want this
 
-## What it measures
+If the robot's body seems to stop short of where you expected, or overshoots, or
+behaves differently depending on how far it has to travel, this finds out by
+measuring rather than guessing.
 
-| Method | What it is | Path |
-|---|---|---|
-| `A_GOTO` | the app's Zone-A 1.5 s min-jerk `goto` | `POST /api/move/goto` with **`head_pose` and `body_yaw` together** (`minjerk`); UUID + completion/failure recorded |
-| `B_STEP` | the app's Zone-B one-shot absolute `set_target` | `POST /api/move/set_target` with **`target_head_pose` and `target_body_yaw` together**; the REST route returns an explicit `ok` / `ignored` ack; the target is **not** resent |
-| `B_STREAM` | deterministic moving-target stress case | `set_target` (head + body together) in 1° steps at ≤ 20 Hz toward the same endpoint, then one unchanged final target |
+It commands a set of bounded body turns, records what was requested and what
+actually happened at 50 Hz, and reports the difference. Face detection is
+deliberately not involved, so nothing else can muddy the result.
 
-### Every body command carries a canonical upright head pose
+It is a measuring instrument. It changes no settings on your robot.
 
-The 2026-09-10 robot attempt was rejected because the body `goto`s were sent
-with `head=None`. The daemon's `GotoMove` then substitutes the *currently
-measured* head pose and re-commands it through IK for the whole move, so a
-head that had drifted was captured and driven further — the head crept down
-into the body at large body yaws.
+## Before you start
 
-The fix: **every** body command — every setup `goto`, every measured `A_GOTO`,
-the `B_STEP` one-shot, **every** `B_STREAM` step, the body hold and the
-return-to-zero — is sent with an explicit canonical head pose:
-`x = y = z = 0`, `roll = pitch = 0`, world-frame head **yaw = commanded body
-yaw**. Head-relative yaw stays `0` (head straight forward *with* the robot) and
-the Stewart platform stays at its neutral joints for the whole trajectory.
-`head=None` is never sent and a head target is never built from the measured
-pose. Proven offline before any run — see *Offline kinematics proof* below.
+- A Reachy Mini reachable at `reachy-mini.local`.
+- Python 3.12+ with `numpy`, `scipy`, `requests`, `websockets` and `reachy_mini`.
+- Clear space around the robot — **the body will rotate.**
+
+⚠️ **This moves the robot, and some sequences turn the body a long way.** Stay
+with it. Keep the area clear. Never run it unattended.
+
+## Step by step
+
+**1. Rehearse against a fake robot** — nothing real moves, and no robot is
+needed:
+
+```bash
+./run --dry-run
+```
+
+**2. Connect and report status without moving anything:**
+
+```bash
+./run --preflight
+```
+
+**3. Start with a single movement**, not the full set. This turns the body once
+and stops:
+
+```bash
+./run --canary goto:pos
+```
+
+Watch it. If that looks wrong, stop here — you have learned what you needed
+without running eighty more.
+
+**4. Run a full block** only once the single movement behaves:
+
+```bash
+./run --matrix
+```
+
+**5. Results** land in a timestamped folder per session: the raw 50 Hz samples,
+per-trial JSON, and a readable summary with the median and range for each case.
+
+## Safety
+
+The robot must be properly awake with its head clear of the body before anything
+moves. The tool checks the motors report `enabled` and refuses otherwise.
+
+Every movement is bounded, and the tool returns the body towards zero when it
+finishes or aborts. Ctrl-C is safe: it stops the current move and returns.
+
+## If something goes wrong
+
+- **"no python found"** — point the launcher at your environment:
+  `MVDIAG_PYTHON=/path/to/python ./run ...`
+- **The robot isn't found** — pass `--host <ip-address>` if mDNS is unreliable.
+- **"motor_control_mode is 'disabled'"** — the robot is not awake. Wake it and
+  confirm the head is clear of the body first.
+- **A run aborts partway** — completed trials are already on disk. Re-run the
+  remaining block rather than starting over.
+
+## For the technically curious
+
+The tool records the full chain for each movement — what was requested, what the
+daemon retained, what came out of the inverse kinematics, and what the motors
+measured — at 50 Hz, so a discrepancy can be attributed to a stage rather than
+guessed at.
+
+Trials are organised into blocks: ordinary central travel, small increments,
+speed variations, end-of-range behaviour, and approach-direction (hysteresis)
+comparisons. Every cell is repeated and mirrored in both directions, and results
+are reported as median *and* range per cell, never as a single pooled average.
+
+Seeing the daemon's internal targets requires temporary instrumentation on the
+robot — see `instrument/`. That instrumentation is a read-only layer from the
+companion
+[reachy_mini_daemon_layers](https://github.com/stefanleyb/reachy_mini_daemon_layers)
+repository, which this tool expects as a sibling checkout.
+
+There is also `pid_experiment.py`, which explores body-motor position I-gain
+values. It writes motor configuration and restores it afterwards; read it before
+running it.
+
+## Running the tests
+
+No robot required:
+
+```bash
+for t in tests/test_*.py; do python "$t"; done
+```
+
+## Status and licence
+
+Built against **daemon/SDK 1.10.0** on a Reachy Mini Wireless. A personal
+project's working tooling, not an officially supported product. Not affiliated
+with Pollen Robotics.
+
+---
+
+# Technical reference
 
 ## The matrix (`mdiag/trials.py`)
 
@@ -358,4 +434,4 @@ This tool does not perform face-following or body-following, does not tune the
 controller, and does not choose the Zone-B relief / completion / latch policy.
 Its `summary.md` reports each interpretation gate as an **observation**; picking
 the `0.10` policy is a separate, later, evidence-backed decision
-(`../../coordination/archive/face_following_full_history.md`).
+(the project workstream history).

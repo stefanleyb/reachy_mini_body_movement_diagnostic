@@ -3,7 +3,7 @@
 No daemon, no robot. ``derive_trial_metrics`` takes the list of 50 Hz sample
 rows recorded for one trial (see ``capture.sample_row``) plus a small context
 object and returns the derived quantities named in
-``../../../coordination/archive/face_following_full_history.md``:
+the project workstream history:
 
 * requested-target -> daemon-target and daemon-target -> post-IK differences
   (``None`` when the daemon build does not expose the target chain);

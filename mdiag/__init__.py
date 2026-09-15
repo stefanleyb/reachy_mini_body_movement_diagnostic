@@ -9,6 +9,6 @@ post-IK -> measured target chain at 50 Hz.
 
 It is **not** body-following version 0.10: it never runs the handoff controller,
 has no face inputs, and changes no PID / calibration / limits / daemon code.
-See ``../../../coordination/archive/face_following_full_history.md`` *Body-movement convergence diagnostic — implementation
+See the project workstream history *Body-movement convergence diagnostic — implementation
 plan* for the authoritative brief.
 """

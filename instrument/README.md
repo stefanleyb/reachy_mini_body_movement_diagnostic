@@ -1,7 +1,7 @@
 # Re-expose diagnostic state on the daemon stream (systemd-managed)
 
 The preserved workstream history at
-`../../../coordination/archive/face_following_full_history.md` asks the
+the project workstream history asks the
 diagnostic to capture, per 50 Hz sample, the
 **daemon-retained `target_body_yaw`** and the **post-IK `target_head_joints[0]`**
 alongside the requested target and the measured body yaw — and to verify that
