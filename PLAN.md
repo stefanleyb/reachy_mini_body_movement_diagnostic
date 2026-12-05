@@ -23,8 +23,18 @@ Provide the catalog as the workspace sibling, or set `REACHY_LAYER_CATALOG_DIR`.
 
 - Complete the staged calibrated A-goto command-response profile only under the
   workstream's explicit hardware preconditions.
-- Correct `mdiag/metrics.py::_first_stillness()` before relying on the affected
-  post-hoc endpoint metric.
+- Done (2026-12-05): `mdiag/metrics.py::_first_stillness()` already requires
+  2 s of continued stillness (test
+  `test_brief_quiet_window_mid_move_is_not_reported_as_settled`). The
+  2026-09-11 speed-profile run (`movement_20260911_202908`, now in the
+  2026-09-14 archive folder) was recomputed from its saved samples with
+  `tools_offline/recompute_speed_profile.py`: the unreliable
+  `speed|neg|slow|single` cell is +7.91° (was a false-early 87.36°), in the
+  same band as the other -90° cells (+7.91° to +8.17°); `pos|slow|stepped`
+  and `neg|slow|stepped` at-stillness errors also move from a false-early
+  ∓16.4° to -7.65° / +7.91°. Conclusion unchanged: ±90° ends about 8° short,
+  independent of speed and path (superseded for calibration by the later
+  ±10°…±100° curve).
 - Keep raw generated sessions outside this source repository under the
   workspace `runs/body_movement/` area.
 
